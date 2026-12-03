@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { authApi } from './api'
 
 export const authKeys = {
@@ -15,11 +15,24 @@ export function useCurrentUser() {
   })
 }
 
+/**
+ * Marks the user signed out and drops every cached query, so the next person to sign in in this
+ * tab never sees the previous user's data (preferences are cached indefinitely, for example).
+ */
+export function signOutLocally(queryClient: QueryClient) {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
+  queryClient.setQueryData(authKeys.me, null)
+}
+
 export function useLogin() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: authApi.login,
-    onSuccess: (user) => queryClient.setQueryData(authKeys.me, user),
+    onSuccess: (user) => {
+      // Belt and braces: whatever ended the previous session, start from an empty cache.
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
+      queryClient.setQueryData(authKeys.me, user)
+    },
   })
 }
 

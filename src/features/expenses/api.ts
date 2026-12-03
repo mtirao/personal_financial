@@ -4,7 +4,8 @@ import { mockExpensesApi } from './mockApi'
 import type { Expense, ExpenseInput } from './types'
 
 /**
- * Expected BFF contract (all require the session cookie; 401 when missing):
+ * BFF contract (session cookie; 401 when missing), forwarded by wanaka_bff to wanaka_financial
+ * (`/api/wanaka/expenses…`; also GET /expenses/:id and PUT):
  *   GET    /expenses?from=YYYY-MM-DD&to=YYYY-MM-DD  -> 200 Expense[] (inclusive range; newest date first)
  *   POST   /expenses                                ExpenseInput -> 201 Expense
  *   PATCH  /expenses/:id                            ExpenseInput -> 200 Expense | 404

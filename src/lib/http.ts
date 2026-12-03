@@ -24,9 +24,23 @@ export class ApiError extends Error {
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
   if (error instanceof AxiosError) {
-    // BFF errors use { message }; errors passed through from wanaka services use { errorMessage }.
-    const data = error.response?.data as { message?: string; errorMessage?: string } | undefined
-    return new ApiError(data?.message ?? data?.errorMessage ?? error.message, error.response?.status)
+    // BFF errors use { message }; errors passed through from wanaka services use
+    // { errorMessage, errorDetails } — 422 VALIDATION_FAILED lists a message per field.
+    const data = error.response?.data as
+      | {
+          message?: string
+          errorMessage?: string
+          errorDetails?: { fields?: Record<string, string> } | null
+        }
+      | undefined
+    const fields = data?.errorDetails?.fields
+    const fieldText = fields
+      ? Object.entries(fields)
+          .map(([field, problem]) => `${field}: ${problem}`)
+          .join('; ')
+      : ''
+    const message = data?.message ?? data?.errorMessage ?? error.message
+    return new ApiError(fieldText ? `${message} ${fieldText}` : message, error.response?.status)
   }
   return new ApiError(error instanceof Error ? error.message : 'Unexpected error')
 }

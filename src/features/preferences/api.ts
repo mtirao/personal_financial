@@ -9,7 +9,8 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = { baseCurrency: 'USD' }
 
 /**
- * Expected BFF contract (per user, session cookie):
+ * BFF contract (per user, session cookie), forwarded to wanaka_financial `/api/wanaka/preferences`
+ * (also PATCH):
  *   GET /preferences                 -> 200 Preferences (defaults if never saved)
  *   PUT /preferences   Preferences   -> 200 Preferences
  */

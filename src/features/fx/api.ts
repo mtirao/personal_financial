@@ -13,7 +13,8 @@ export interface FxRates {
 }
 
 /**
- * Expected BFF contract — the BFF picks the provider and caches it:
+ * BFF contract — wanaka_bff serves configured *sample* rates today (`:fx` config); a real
+ * provider + caching belongs there later:
  *   GET /fx/rates?base=USD   -> 200 FxRates
  */
 export interface FxApi {

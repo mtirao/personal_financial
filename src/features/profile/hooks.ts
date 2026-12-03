@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { authKeys, useCurrentUser } from '@/features/auth/useAuth'
+import { signOutLocally, useCurrentUser } from '@/features/auth/useAuth'
 import { ApiError } from '@/lib/http'
 import { profileApi } from './api'
 import type { Profile } from './types'
@@ -27,7 +27,7 @@ export function useProfile() {
         return await profileApi.me()
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
-          queryClient.setQueryData(authKeys.me, null)
+          signOutLocally(queryClient)
         }
         throw error
       }
@@ -50,7 +50,7 @@ export function useSaveProfile(mode: 'create' | 'update') {
     },
     onError: (error) => {
       if (!(error instanceof ApiError)) return
-      if (error.status === 401) queryClient.setQueryData(authKeys.me, null)
+      if (error.status === 401) signOutLocally(queryClient)
       // Created/deleted elsewhere: reload so the page reflects what really exists.
       if (error.status === 409 || error.status === 404) {
         void queryClient.invalidateQueries({ queryKey: profileKey })

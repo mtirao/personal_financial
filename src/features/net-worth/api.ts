@@ -38,7 +38,8 @@ export interface NetWorthSummary {
 }
 
 /**
- * Expected BFF contract:
+ * BFF contract — wanaka_bff aggregates it from wanaka_financial's GET /assets and GET /valuations
+ * plus its FX rates (WanakaBff.NetWorth):
  *   GET /net-worth?currency=USD   -> 200 NetWorthSummary
  *
  * History semantics: on each date, every item counts at its latest valuation on or before that

@@ -10,7 +10,9 @@ import type {
 } from './types'
 
 /**
- * Expected BFF contract (all require the session cookie; 401 when missing):
+ * BFF contract (session cookie; 401 when missing). wanaka_bff forwards these to wanaka_financial
+ * (`/api/wanaka/assets…`), which keeps every row per user (JWT sub). Updates also accept PUT;
+ * validation errors are 422 VALIDATION_FAILED with per-field messages.
  *   GET    /assets                         -> 200 Asset[]
  *   POST   /assets                         CreateAssetInput -> 201 Asset (creates the first valuation)
  *   GET    /assets/:id                     -> 200 Asset | 404

@@ -5,11 +5,13 @@ Personal finance web app (track balances, spending, budgets, savings). This repo
 Backend chain (local dev):
 
 ```
-SPA (Vite :5173) --/api proxy--> wanaka_bff (Elixir, :4000) --> wanaka_authentication (Haskell, :3001)
-                                 ~/Workspace/elixir/wanaka_bff  \-> wanaka_profiles (Haskell, :3002)
+SPA (Vite :5173) --/api proxy--> wanaka_bff (Elixir, :4000) --> wanaka_authentication (Haskell, :3001)  login
+                                 ~/Workspace/elixir/wanaka_bff  |-> wanaka_profiles      (Haskell, :3002)  profile
+                                                                \-> wanaka_financial     (Haskell, :3003)  assets, debts,
+                                                                    ~/Workspace/haskell/wanaka_financial    expenses, preferences
 ```
 
-Only **login/session and the user profile** go through that chain today. Assets, debts, expenses, preferences, FX and net worth are still served by the in-browser mock (wanaka_bff has no routes for them yet).
+Everything goes through that chain when the mocks are off. wanaka_bff itself serves `/fx/rates` (configured **sample** rates) and `/net-worth` (aggregated from wanaka_financial). The in-browser mock (below) is still the default in `npm run dev`.
 
 ## Stack
 
@@ -212,7 +214,7 @@ Create `.env.local` (git-ignored) as needed:
 BFF_URL=http://localhost:4000   # dev proxy target for /api (wanaka_bff; also the default in vite.config.ts)
 VITE_API_BASE_URL=/api          # base path for axios
 VITE_USE_MOCK_AUTH=false        # real login through wanaka_bff → wanaka_authentication
-# VITE_USE_MOCK_API=true        # data features; defaults to mock in dev
+VITE_USE_MOCK_API=false         # real data through wanaka_bff → wanaka_financial (defaults to mock in dev)
 ```
 
 Restart `npm run dev` after changing `.env.local`.
@@ -221,16 +223,19 @@ Restart `npm run dev` after changing `.env.local`.
 
 1. wanaka_authentication on :3001 (`stack exec wanaka-authentication` in its repo; needs its Postgres with tenant rows).
 2. wanaka_profiles on :3002 (`stack exec profiles` in `~/Workspace/haskell/wanaka_profiles`; needs its Postgres and the same JWT secret as wanaka_authentication).
-3. wanaka_bff on :4000 (`mix run --no-halt` in its repo). In dev it points `:auth` at `http://127.0.0.1:3001` and `profiles` at `http://127.0.0.1:3002` (`config/dev.exs`; `WANAKA_AUTH_URL` / `WANAKA_PROFILES_URL` override the URLs, `WANAKA_AUTH=sim` switches both back to the simulator, which accepts any username with any password except `wrong`). Restart it after pulling BFF changes.
-4. `npm run dev` here with the `.env.local` above. Check the BFF sees the auth service as healthy: `curl -s localhost:4000/internal/lb/status`.
+3. wanaka_financial on :3003 (`stack exec wanaka-financial` in `~/Workspace/haskell/wanaka_financial`; needs the `wanaka_financial` DB from `db/schema.sql` and the same JWT secret).
+4. wanaka_bff on :4000 (`mix run --no-halt` in its repo). In dev it points `:auth` at `http://127.0.0.1:3001` and `profiles` at `http://127.0.0.1:3002` (`config/dev.exs`; `WANAKA_AUTH_URL` / `WANAKA_PROFILES_URL` override the URLs, `WANAKA_AUTH=sim` switches both back to the simulator, which accepts any username with any password except `wrong`). Restart it after pulling BFF changes.
+5. `npm run dev` here with the `.env.local` above. Check the BFF sees the auth service as healthy: `curl -s localhost:4000/internal/lb/status`.
 
 ## Current state (2026-12-02)
 
-Done (data features against the mock backend):
+Done:
 - [x] Project scaffolded (Vite + React + TS), Tailwind v4 theme, `@/` alias, `/api` dev proxy
 - [x] HTTP client with cookie credentials and normalized `ApiError`
 - [x] Auth: BFF client + mock, React Query hooks, route guards, modern login page
 - [x] Real login via wanaka_bff → wanaka_authentication (cookie session, email or username, friendly 401 / unavailable errors)
+- [x] Assets, debts, valuations, expenses and preferences via wanaka_bff → wanaka_financial; net worth and FX from wanaka_bff; server validation messages shown per field (`toApiError`)
+- [x] Global 401 handling: an axios interceptor (`main.tsx`) signs the user out on any data-call 401; `signOutLocally` / login drop every cached query so the next user never sees the previous user's data
 - [x] Profile via wanaka_bff → wanaka_profiles: header name/initials, `/profile` page, create / edit dialog with validation, session-expired handling
 - [x] App shell (top bar, Overview / Assets / Debts nav, sign out; icon-only nav on phones)
 - [x] Assets & debts: create / edit / delete, dated value history (add / delete valuations), lists, detail pages with chart + history table
@@ -239,15 +244,12 @@ Done (data features against the mock backend):
 - [x] Expenses: log daily spending by category, monthly view with comparison, per-day chart, category breakdown, edit/delete
 
 Next / not started:
-- [ ] Wire **wanaka_financial** (`~/Workspace/haskell/wanaka_financial`, Haskell, :3003 — assets/debts, valuations, expenses and preferences; owner = JWT `sub`) into wanaka_bff and switch those features off the mock. It serves the contracts above under `/api/wanaka/…` with both `PUT` (replace) and `PATCH` (partial) for updates, plus `GET /assets?kind=`, single-valuation `GET/PUT/PATCH`, `GET /expenses/{id}`, and `GET/PUT/PATCH /preferences` (`{ baseCurrency }`, default USD). Validation errors are 422 `VALIDATION_FAILED` with `errorDetails.fields`.
-- [ ] FX rates and the net-worth summary still have no backend service
+- [ ] Real FX rates (wanaka_bff serves fixed sample rates) and historical rates for past net-worth points
 - [ ] Honour `rememberMe` in wanaka_bff (session cookie vs persistent cookie)
-- [ ] Historical FX rates for past net-worth points (currently today's rates)
 - [ ] Monthly budgets per expense category; recurring expenses (rent, gym membership)
 - [ ] Optionally link expenses to an account (pay from a bank account / credit card → updates its balance)
 - [ ] Income, to show savings rate (income − expenses)
 - [ ] Forgot-password flow (link is a placeholder `#`)
 - [ ] Sign-up flow (if needed)
-- [ ] Global 401 handling (axios interceptor → reset `['auth','me']` and redirect to /login)
 - [ ] Testing setup (Vitest + Testing Library) — so far verified manually with a headless-browser walkthrough
 - [ ] Code-splitting routes (build warns about a >500 kB chunk)
