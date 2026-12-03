@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
-  AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
   Eye,
@@ -14,6 +13,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate, type Location } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
+import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { loginSchema, type LoginFormValues } from './schema'
@@ -33,7 +33,7 @@ export function LoginPage() {
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '', rememberMe: false },
+    defaultValues: { username: '', password: '', rememberMe: false },
   })
 
   const onSubmit = handleSubmit((values) => {
@@ -55,26 +55,20 @@ export function LoginPage() {
             </p>
           </div>
 
-          {login.isError && (
-            <div
-              role="alert"
-              className="mb-6 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
-            >
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />
-              <span>{login.error.message}</span>
-            </div>
-          )}
+          {login.isError && <Alert className="mb-6">{login.error.message}</Alert>}
 
           <form onSubmit={onSubmit} noValidate className="space-y-5">
             <TextField
-              label="Email"
-              type="email"
-              autoComplete="email"
+              label="Email or username"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               placeholder="you@example.com"
               icon={Mail}
-              error={errors.email?.message}
+              error={errors.username?.message}
               autoFocus
-              {...register('email')}
+              {...register('username')}
             />
 
             <TextField

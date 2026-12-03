@@ -1,0 +1,55 @@
+import { http, request } from '@/lib/http'
+import { isMockApi } from '@/lib/mock'
+import type { AssetCategory, AssetKind } from '@/features/assets/types'
+import { mockNetWorthApi } from './mockApi'
+
+export interface NetWorthPoint {
+  /** YYYY-MM-DD — one point per date on which any valuation was recorded. */
+  date: string
+  assets: number
+  liabilities: number
+  netWorth: number
+}
+
+export interface CategoryTotal {
+  kind: AssetKind
+  category: AssetCategory
+  /** Current value converted to the summary currency. */
+  value: number
+  count: number
+}
+
+export interface NetWorthSummary {
+  currency: string
+  /** Latest valuation date across all items, or null when there are none. */
+  asOf: string | null
+  totalAssets: number
+  totalLiabilities: number
+  netWorth: number
+  assetCount: number
+  liabilityCount: number
+  /** Sorted by value, largest first. */
+  byCategory: CategoryTotal[]
+  /** Oldest first. */
+  history: NetWorthPoint[]
+  /** Currencies held without a known exchange rate; those items are left out of every total. */
+  missingRates: string[]
+  fx: { asOf: string; source: string }
+}
+
+/**
+ * Expected BFF contract:
+ *   GET /net-worth?currency=USD   -> 200 NetWorthSummary
+ *
+ * History semantics: on each date, every item counts at its latest valuation on or before that
+ * date (items not yet valued count as 0). Amounts are converted with the *current* FX rates.
+ */
+export interface NetWorthApi {
+  get(currency: string): Promise<NetWorthSummary>
+}
+
+const bffNetWorthApi: NetWorthApi = {
+  get: (currency) => request(http.get<NetWorthSummary>('/net-worth', { params: { currency } })),
+}
+
+export const netWorthApi: NetWorthApi = isMockApi ? mockNetWorthApi : bffNetWorthApi

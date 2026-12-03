@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
       // stays same-origin during development.
       proxy: {
         '/api': {
-          target: env.BFF_URL || 'http://localhost:8080',
+          target: env.BFF_URL || 'http://localhost:4000', // wanaka_bff
           changeOrigin: true,
         },
       },

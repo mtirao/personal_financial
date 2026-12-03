@@ -2,7 +2,9 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string
-  /** "true" forces the in-browser auth mock, "false" forces the real BFF. Defaults to mock in dev. */
+  /** Data features: "true" = in-browser mock, "false" = real BFF. Defaults to mock in dev. */
+  readonly VITE_USE_MOCK_API?: string
+  /** Login/session only: "true" = mock, "false" = real BFF. Defaults to VITE_USE_MOCK_API's choice. */
   readonly VITE_USE_MOCK_AUTH?: string
 }
 

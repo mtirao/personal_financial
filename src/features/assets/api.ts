@@ -1,0 +1,47 @@
+import { http, request } from '@/lib/http'
+import { isMockApi } from '@/lib/mock'
+import { mockAssetsApi } from './mockApi'
+import type {
+  Asset,
+  CreateAssetInput,
+  CreateValuationInput,
+  UpdateAssetInput,
+  Valuation,
+} from './types'
+
+/**
+ * Expected BFF contract (all require the session cookie; 401 when missing):
+ *   GET    /assets                         -> 200 Asset[]
+ *   POST   /assets                         CreateAssetInput -> 201 Asset (creates the first valuation)
+ *   GET    /assets/:id                     -> 200 Asset | 404
+ *   PATCH  /assets/:id                     UpdateAssetInput -> 200 Asset
+ *   DELETE /assets/:id                     -> 204 (deletes its valuations too)
+ *   GET    /assets/:id/valuations          -> 200 Valuation[] (newest valuedAt first)
+ *   POST   /assets/:id/valuations          CreateValuationInput -> 201 Valuation | 409 date already recorded
+ *   DELETE /assets/:id/valuations/:valId   -> 204 | 409 if it is the asset's only valuation
+ */
+export interface AssetsApi {
+  list(): Promise<Asset[]>
+  get(id: string): Promise<Asset>
+  create(input: CreateAssetInput): Promise<Asset>
+  update(id: string, input: UpdateAssetInput): Promise<Asset>
+  remove(id: string): Promise<void>
+  listValuations(assetId: string): Promise<Valuation[]>
+  addValuation(assetId: string, input: CreateValuationInput): Promise<Valuation>
+  removeValuation(assetId: string, valuationId: string): Promise<void>
+}
+
+const bffAssetsApi: AssetsApi = {
+  list: () => request(http.get<Asset[]>('/assets')),
+  get: (id) => request(http.get<Asset>(`/assets/${id}`)),
+  create: (input) => request(http.post<Asset>('/assets', input)),
+  update: (id, input) => request(http.patch<Asset>(`/assets/${id}`, input)),
+  remove: (id) => request(http.delete<void>(`/assets/${id}`)),
+  listValuations: (assetId) => request(http.get<Valuation[]>(`/assets/${assetId}/valuations`)),
+  addValuation: (assetId, input) =>
+    request(http.post<Valuation>(`/assets/${assetId}/valuations`, input)),
+  removeValuation: (assetId, valuationId) =>
+    request(http.delete<void>(`/assets/${assetId}/valuations/${valuationId}`)),
+}
+
+export const assetsApi: AssetsApi = isMockApi ? mockAssetsApi : bffAssetsApi

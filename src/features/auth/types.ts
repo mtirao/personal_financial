@@ -5,7 +5,8 @@ export interface User {
 }
 
 export interface LoginCredentials {
-  email: string
+  /** Email or username, as registered in wanaka_authentication. */
+  username: string
   password: string
   rememberMe: boolean
 }

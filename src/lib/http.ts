@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, type AxiosResponse } from 'axios'
 
 /**
  * Shared HTTP client for talking to the BFF.
@@ -24,8 +24,18 @@ export class ApiError extends Error {
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
   if (error instanceof AxiosError) {
-    const data = error.response?.data as { message?: string } | undefined
-    return new ApiError(data?.message ?? error.message, error.response?.status)
+    // BFF errors use { message }; errors passed through from wanaka services use { errorMessage }.
+    const data = error.response?.data as { message?: string; errorMessage?: string } | undefined
+    return new ApiError(data?.message ?? data?.errorMessage ?? error.message, error.response?.status)
   }
   return new ApiError(error instanceof Error ? error.message : 'Unexpected error')
+}
+
+/** Awaits an axios call and returns its body, normalizing failures to ApiError. */
+export async function request<T>(call: Promise<AxiosResponse<T>>): Promise<T> {
+  try {
+    return (await call).data
+  } catch (error) {
+    throw toApiError(error)
+  }
 }
