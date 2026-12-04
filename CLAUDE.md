@@ -11,6 +11,8 @@ SPA (Vite :5173) --/api proxy--> wanaka_bff (Elixir, :4000) --> wanaka_authentic
                                                                     ~/Workspace/haskell/wanaka_financial    expenses, preferences
 ```
 
+A native iOS client for the login and expenses flows lives in `~/Workspace/Xcode/personal_financial` (SwiftUI, same BFF contracts).
+
 Everything goes through that chain when the mocks are off. wanaka_bff itself serves `/fx/rates` (configured **sample** rates) and `/net-worth` (aggregated from wanaka_financial). The in-browser mock (below) is still the default in `npm run dev`.
 
 ## Stack
@@ -38,6 +40,21 @@ npm run preview   # serve the production build
 ```
 
 Always run `npm run build` and `npm run lint` after changes.
+
+### Whole local stack: `scripts/dev-stack.sh`
+
+Starts/stops wanaka_authentication (:3001), wanaka_profiles (:3002), wanaka_financial (:3003), wanaka_bff (:4000) and this app (:5173) in dependency order (repos under `WANAKA_HOME`, default `~/Workspace`):
+
+```bash
+scripts/dev-stack.sh start            # preflight (Postgres, application.conf files, wanaka_financial DB),
+                                      # build (stack build / mix compile — no-ops when current), start, wait for health
+scripts/dev-stack.sh status           # port, pid, managed?, health
+scripts/dev-stack.sh restart bff      # one or more services; --no-build skips the build step
+scripts/dev-stack.sh logs [svc]       # follow logs (.dev-stack/logs/)
+scripts/dev-stack.sh stop             # stops what it started (whole process groups)
+```
+
+`--force` also stops/replaces processes on those ports that the script didn't start (e.g. servers launched by hand). npm shortcuts: `npm run stack:start|stop|restart|status`. State (logs, pids) is in `.dev-stack/` (git-ignored). Building on every start matters: a stale wanaka_authentication binary once issued tokens without `token_use` and caused a login loop.
 
 ## Project structure
 
