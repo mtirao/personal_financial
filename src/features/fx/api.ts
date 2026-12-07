@@ -13,15 +13,15 @@ export interface FxRates {
 }
 
 /**
- * BFF contract — wanaka_bff serves configured *sample* rates today (`:fx` config); a real
- * provider + caching belongs there later:
+ * Backend contract — wanaka_personal_financial serves fixed *sample* rates today
+ * (`Fx.perUsd`); a real provider + caching belongs there later:
  *   GET /fx/rates?base=USD   -> 200 FxRates
  */
 export interface FxApi {
   getRates(base: string): Promise<FxRates>
 }
 
-const bffFxApi: FxApi = {
+const httpFxApi: FxApi = {
   getRates: (base) => request(http.get<FxRates>('/fx/rates', { params: { base } })),
 }
 
@@ -55,7 +55,7 @@ const mockFxApi: FxApi = {
   },
 }
 
-export const fxApi: FxApi = isMockApi ? mockFxApi : bffFxApi
+export const fxApi: FxApi = isMockApi ? mockFxApi : httpFxApi
 
 /** Converts `amount` in `from` into the rates' base currency; null when no rate is known. */
 export function convert(amount: number, from: string, fx: FxRates): number | null {

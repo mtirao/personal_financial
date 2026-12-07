@@ -9,8 +9,7 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = { baseCurrency: 'USD' }
 
 /**
- * BFF contract (per user, session cookie), forwarded to wanaka_financial `/api/wanaka/preferences`
- * (also PATCH):
+ * Backend contract (wanaka_personal_financial; per user, session cookie; also PATCH):
  *   GET /preferences                 -> 200 Preferences (defaults if never saved)
  *   PUT /preferences   Preferences   -> 200 Preferences
  */
@@ -19,7 +18,7 @@ export interface PreferencesApi {
   update(preferences: Preferences): Promise<Preferences>
 }
 
-const bffPreferencesApi: PreferencesApi = {
+const httpPreferencesApi: PreferencesApi = {
   get: () => request(http.get<Preferences>('/preferences')),
   update: (preferences) => request(http.put<Preferences>('/preferences', preferences)),
 }
@@ -44,4 +43,4 @@ const mockPreferencesApi: PreferencesApi = {
   },
 }
 
-export const preferencesApi: PreferencesApi = isMockApi ? mockPreferencesApi : bffPreferencesApi
+export const preferencesApi: PreferencesApi = isMockApi ? mockPreferencesApi : httpPreferencesApi

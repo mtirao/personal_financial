@@ -38,8 +38,8 @@ export interface NetWorthSummary {
 }
 
 /**
- * BFF contract — wanaka_bff aggregates it from wanaka_financial's GET /assets and GET /valuations
- * plus its FX rates (WanakaBff.NetWorth):
+ * Backend contract — wanaka_personal_financial computes it from the user's assets,
+ * valuations and its FX rates (`NetWorth.summarize`):
  *   GET /net-worth?currency=USD   -> 200 NetWorthSummary
  *
  * History semantics: on each date, every item counts at its latest valuation on or before that
@@ -49,8 +49,8 @@ export interface NetWorthApi {
   get(currency: string): Promise<NetWorthSummary>
 }
 
-const bffNetWorthApi: NetWorthApi = {
+const httpNetWorthApi: NetWorthApi = {
   get: (currency) => request(http.get<NetWorthSummary>('/net-worth', { params: { currency } })),
 }
 
-export const netWorthApi: NetWorthApi = isMockApi ? mockNetWorthApi : bffNetWorthApi
+export const netWorthApi: NetWorthApi = isMockApi ? mockNetWorthApi : httpNetWorthApi

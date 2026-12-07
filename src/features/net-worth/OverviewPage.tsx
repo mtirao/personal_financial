@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn'
 import { formatDate, formatMoney, monthsAgoIso } from '@/lib/format'
 import type { CategoryTotal, NetWorthPoint, NetWorthSummary } from './api'
 import { useNetWorth } from './hooks'
+import { useRequireInvestorProfile } from '@/features/investor-profile/gate'
 
 const RANGES = [
   { key: '3m', label: '3M', months: 3 },
@@ -41,6 +42,7 @@ export function OverviewPage() {
   const currency = useBaseCurrency()
   const { data, isPending, isError, error, refetch } = useNetWorth(currency)
   const [creating, setCreating] = useState<AssetKind | null>(null)
+  const guard = useRequireInvestorProfile()
 
   let content: ReactNode
   if (isPending) content = <PageLoader />
@@ -53,10 +55,10 @@ export function OverviewPage() {
         description="Add what you own and what you owe. Your net worth is the difference — and you’ll see it change over time as you update values."
         action={
           <div className="flex flex-wrap justify-center gap-3">
-            <Button onClick={() => setCreating('asset')}>
+            <Button onClick={() => guard(() => setCreating('asset'))}>
               <Plus className="size-4" /> Add an asset
             </Button>
-            <Button variant="secondary" onClick={() => setCreating('liability')}>
+            <Button variant="secondary" onClick={() => guard(() => setCreating('liability'))}>
               <Plus className="size-4" /> Add a debt
             </Button>
           </div>

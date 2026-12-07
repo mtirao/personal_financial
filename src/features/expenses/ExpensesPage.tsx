@@ -1,6 +1,6 @@
-import { CalendarRange, ChevronLeft, ChevronRight, Plus, Receipt, Tags, TrendingUp } from 'lucide-react'
+import { CalendarRange, ChevronLeft, ChevronRight, Plus, Receipt, ShoppingCart, Tags, TrendingUp } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { BarChart } from '@/components/charts/BarChart'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -17,6 +17,7 @@ import { ExpenseDialog } from './components/ExpenseDialog'
 import { useExpenses } from './hooks'
 import { addMonths, daysInMonth, firstDay, formatMonth, lastDay, monthOf } from './month'
 import type { Expense, ExpenseCategory } from './types'
+import { useRequireInvestorProfile } from '@/features/investor-profile/gate'
 
 type DialogState = { mode: 'create' } | { mode: 'edit'; expense: Expense } | null
 
@@ -51,6 +52,8 @@ export function ExpensesPage() {
   // One request covers this month and the previous one (for the comparison).
   const expenses = useExpenses(firstDay(previousMonth), lastDay(month))
   const [dialog, setDialog] = useState<DialogState>(null)
+  const guard = useRequireInvestorProfile()
+  const startCreate = () => guard(() => setDialog({ mode: 'create' }))
 
   let content: ReactNode
   if (expenses.isPending || fx.isPending) content = <PageLoader />
@@ -64,7 +67,7 @@ export function ExpensesPage() {
         isCurrentMonth={month === current}
         expenses={expenses.data}
         fx={fx.data}
-        onAdd={() => setDialog({ mode: 'create' })}
+        onAdd={startCreate}
         onEdit={(expense) => setDialog({ mode: 'edit', expense })}
       />
     )
@@ -80,7 +83,13 @@ export function ExpensesPage() {
         </div>
         <div className="flex flex-wrap gap-3">
           <BaseCurrencySelect />
-          <Button onClick={() => setDialog({ mode: 'create' })}>
+          <Link
+            to="/shopping"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <ShoppingCart className="size-4" /> Shopping lists
+          </Link>
+          <Button onClick={startCreate}>
             <Plus className="size-4" /> Add expense
           </Button>
         </div>
@@ -416,11 +425,18 @@ function ExpenseList({
                       <CategoryIcon category={expense.category} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{expense.description ?? meta.label}</p>
-                        {expense.description && (
-                          <p className="truncate text-sm text-slate-500 dark:text-slate-400">
-                            {meta.label}
-                          </p>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                          {expense.description && <span className="truncate">{meta.label}</span>}
+                          {expense.shoppingListId && (
+                            <Link
+                              to={`/shopping/${expense.shoppingListId}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-100 dark:bg-emerald-950/50 dark:text-emerald-300"
+                            >
+                              <ShoppingCart className="size-3" /> Shopping list
+                            </Link>
+                          )}
+                        </div>
                       </div>
                       <div className="text-right">
                         <p className="font-semibold tabular-nums">

@@ -7,9 +7,9 @@ import type { Profile } from './types'
 export const profileKey = ['profile'] as const
 
 /**
- * The signed-in user's profile (`null` = no profile yet). A 401 means the BFF ended the session
- * (e.g. the auth service no longer accepts the token), so the user is marked signed out and the
- * route guards send them to /login.
+ * The signed-in user's profile (`null` = no profile yet). A 401 means the session is gone (expired
+ * or signed out elsewhere), so the user is marked signed out and the route guards send them to
+ * /login.
  */
 export function useProfile() {
   const queryClient = useQueryClient()
@@ -18,8 +18,8 @@ export function useProfile() {
     queryKey: profileKey,
     enabled: !!user,
     staleTime: 5 * 60 * 1000,
-    // Only network failures are worth retrying; an HTTP error (404 no profile, 401 signed out,
-    // 502 upstream_auth_rejected) will not change on its own and would just hammer the BFF.
+    // Only network failures are worth retrying; an HTTP error (404 no profile, 401 signed out)
+    // will not change on its own and would just hammer the backend.
     retry: (failures, error) =>
       !(error instanceof ApiError && error.status !== undefined) && failures < 2,
     queryFn: async () => {

@@ -3,13 +3,14 @@ import { isMockAuth, mockDelay } from '@/lib/mock'
 import type { Profile } from './types'
 
 /**
- * wanaka_bff contract (cookie session). The BFF forwards the session's JWT (and, for writes, only
- * the 8 profile fields) to wanaka_profiles `/api/wanaka/profile/me`, which uses the JWT's `sub`.
+ * Backend contract (wanaka_personal_financial; cookie session). One profile per signed-in
+ * user; empty strings mean "not set".
  *   GET  /profile         -> 200 Profile | 404 PROFILE_NOT_FOUND (no profile yet)
  *   POST /profile Profile -> 204 (created) | 409 PROFILE_ALREADY_EXISTS | 400 INVALID_REQUEST_BODY
  *   PUT  /profile Profile -> 204 (updated) | 404 PROFILE_NOT_FOUND     | 400 INVALID_REQUEST_BODY
- *   all: 401 { error: "unauthorized" | "session_expired" } (BFF session gone/ended), 502 unreachable
- * Every field is required by wanaka_profiles; unset ones are sent as "".
+ *   POST/PUT: 422 VALIDATION_FAILED (a field over 200 characters)
+ *   all: 401 UNAUTHORIZED (no session, or it expired)
+ * Every field is required; unset ones are sent as "".
  */
 export interface ProfileApi {
   /** The signed-in user's profile, or null when they have none yet. */
@@ -18,7 +19,7 @@ export interface ProfileApi {
   update(profile: Profile): Promise<void>
 }
 
-const bffProfileApi: ProfileApi = {
+const httpProfileApi: ProfileApi = {
   async me() {
     try {
       return await request(http.get<Profile>('/profile'))
@@ -60,4 +61,4 @@ const mockProfileApi: ProfileApi = {
   },
 }
 
-export const profileApi: ProfileApi = isMockAuth ? mockProfileApi : bffProfileApi
+export const profileApi: ProfileApi = isMockAuth ? mockProfileApi : httpProfileApi

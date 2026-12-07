@@ -10,9 +10,11 @@ import type {
 } from './types'
 
 /**
- * BFF contract (session cookie; 401 when missing). wanaka_bff forwards these to wanaka_financial
- * (`/api/wanaka/assets…`), which keeps every row per user (JWT sub). Updates also accept PUT;
- * validation errors are 422 VALIDATION_FAILED with per-field messages.
+ * Backend contract (wanaka_personal_financial; session cookie, 401 when missing). Every
+ * row belongs to the signed-in user. Updates also accept PUT; validation errors are
+ * 422 VALIDATION_FAILED with per-field messages.
+ * Creating or changing (POST/PUT/PATCH) needs an investor profile assessed in the last year,
+ * else 403 INVESTOR_PROFILE_REQUIRED | INVESTOR_PROFILE_EXPIRED (see investor-profile/policy.ts).
  *   GET    /assets                         -> 200 Asset[]
  *   POST   /assets                         CreateAssetInput -> 201 Asset (creates the first valuation)
  *   GET    /assets/:id                     -> 200 Asset | 404
@@ -33,7 +35,7 @@ export interface AssetsApi {
   removeValuation(assetId: string, valuationId: string): Promise<void>
 }
 
-const bffAssetsApi: AssetsApi = {
+const httpAssetsApi: AssetsApi = {
   list: () => request(http.get<Asset[]>('/assets')),
   get: (id) => request(http.get<Asset>(`/assets/${id}`)),
   create: (input) => request(http.post<Asset>('/assets', input)),
@@ -46,4 +48,4 @@ const bffAssetsApi: AssetsApi = {
     request(http.delete<void>(`/assets/${assetId}/valuations/${valuationId}`)),
 }
 
-export const assetsApi: AssetsApi = isMockApi ? mockAssetsApi : bffAssetsApi
+export const assetsApi: AssetsApi = isMockApi ? mockAssetsApi : httpAssetsApi

@@ -1,10 +1,11 @@
 import { formatDate } from '@/lib/format'
 import { ApiError } from '@/lib/http'
 import { mockDelay, newId } from '@/lib/mock'
+import { requireCurrentMockProfile } from '@/features/investor-profile/mockStore'
 import type { AssetsApi } from './api'
 import type { Asset, Valuation } from './types'
 
-/** In-browser stand-in for the BFF's /assets endpoints, persisted in localStorage. */
+/** In-browser stand-in for the backend's /assets endpoints, persisted in localStorage. */
 
 type AssetRecord = Omit<Asset, 'currentValue' | 'currentValueDate' | 'previousValue'>
 
@@ -76,6 +77,7 @@ export const mockAssetsApi: AssetsApi = {
 
   async create({ value, valuedAt, ...details }) {
     await mockDelay(500)
+    requireCurrentMockProfile()
     const db = load()
     const now = new Date().toISOString()
     const record: AssetRecord = { id: newId('ast'), ...details, createdAt: now, updatedAt: now }
@@ -94,6 +96,7 @@ export const mockAssetsApi: AssetsApi = {
 
   async update(id, input) {
     await mockDelay(400)
+    requireCurrentMockProfile()
     const db = load()
     const record = findRecord(db, id)
     Object.assign(record, input, { updatedAt: new Date().toISOString() })
@@ -119,6 +122,7 @@ export const mockAssetsApi: AssetsApi = {
 
   async addValuation(assetId, input) {
     await mockDelay(400)
+    requireCurrentMockProfile()
     const db = load()
     findRecord(db, assetId)
     if (db.valuations.some((v) => v.assetId === assetId && v.valuedAt === input.valuedAt)) {

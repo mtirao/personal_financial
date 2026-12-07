@@ -4,7 +4,7 @@ import type { AuthApi } from './api'
 import type { User } from './types'
 
 /**
- * In-browser stand-in for the BFF so the UI can be developed before the BFF exists.
+ * In-browser stand-in for the backend's /auth endpoints, so the UI can be developed without it.
  * Demo credentials: demo@example.com / password123
  */
 const STORAGE_KEY = 'pf.mockSession'

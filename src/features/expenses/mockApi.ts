@@ -1,9 +1,10 @@
 import { ApiError } from '@/lib/http'
 import { mockDelay, newId } from '@/lib/mock'
+import { requireCurrentMockProfile } from '@/features/investor-profile/mockStore'
 import type { ExpensesApi } from './api'
 import type { Expense } from './types'
 
-/** In-browser stand-in for the BFF's /expenses endpoints, persisted in localStorage. */
+/** In-browser stand-in for the backend's /expenses endpoints, persisted in localStorage. */
 
 const STORAGE_KEY = 'pf.mock.expenses'
 
@@ -31,14 +32,22 @@ export const mockExpensesApi: ExpensesApi = {
 
   async create(input) {
     await mockDelay(400)
+    requireCurrentMockProfile()
     const now = new Date().toISOString()
-    const expense: Expense = { ...input, id: newId('exp'), createdAt: now, updatedAt: now }
+    const expense: Expense = {
+      ...input,
+      id: newId('exp'),
+      shoppingListId: null,
+      createdAt: now,
+      updatedAt: now,
+    }
     save([...load(), expense])
     return expense
   },
 
   async update(id, input) {
     await mockDelay(400)
+    requireCurrentMockProfile()
     const expenses = load()
     const index = expenses.findIndex((e) => e.id === id)
     if (index === -1) throw new ApiError('Expense not found', 404)

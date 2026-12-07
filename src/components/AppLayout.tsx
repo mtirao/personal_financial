@@ -1,8 +1,12 @@
-import { CreditCard, LayoutDashboard, LogOut, Receipt, Wallet } from 'lucide-react'
+import { BellRing, ChartPie, CreditCard, LayoutDashboard, LogOut, Receipt, ShoppingCart, Wallet } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/Button'
 import { useCurrentUser, useLogout } from '@/features/auth/useAuth'
+import {
+  InvestorProfileBanner,
+  InvestorProfileGateProvider,
+} from '@/features/investor-profile/components/InvestorProfileGate'
 import { displayName, initialsOf, useProfile } from '@/features/profile/hooks'
 import { cn } from '@/lib/cn'
 
@@ -11,9 +15,15 @@ const NAV = [
   { to: '/assets', label: 'Assets', icon: Wallet },
   { to: '/debts', label: 'Debts', icon: CreditCard },
   { to: '/expenses', label: 'Expenses', icon: Receipt },
+  { to: '/shopping', label: 'Shopping', icon: ShoppingCart },
+  { to: '/nudges', label: 'Nudges', icon: BellRing },
+  { to: '/investor-profile', label: 'Investing', icon: ChartPie },
 ]
 
-/** Shell for authenticated pages: top bar with navigation and the user menu. */
+/**
+ * Shell for authenticated pages: top bar with navigation and the user menu. Pages render inside
+ * the investor-profile gate (banner + `useRequireInvestorProfile` for add / edit actions).
+ */
 export function AppLayout() {
   const { data: user } = useCurrentUser()
   const logout = useLogout()
@@ -77,7 +87,10 @@ export function AppLayout() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <Outlet />
+        <InvestorProfileGateProvider>
+          <InvestorProfileBanner />
+          <Outlet />
+        </InvestorProfileGateProvider>
       </main>
     </div>
   )

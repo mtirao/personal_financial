@@ -1,4 +1,4 @@
-/** Profile as served by wanaka_profiles (through wanaka_bff). Empty strings mean "not set". */
+/** Profile as served by the backend (`/profile`). Empty strings mean "not set". */
 export interface Profile {
   firstname: string
   lastname: string

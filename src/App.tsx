@@ -5,8 +5,12 @@ import { HoldingsPage } from '@/features/assets/HoldingsPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { GuestOnly, RequireAuth } from '@/features/auth/RouteGuards'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
+import { InvestorProfilePage } from '@/features/investor-profile/InvestorProfilePage'
+import { NudgesPage } from '@/features/nudges/NudgesPage'
 import { OverviewPage } from '@/features/net-worth/OverviewPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
+import { ShoppingListDetailPage } from '@/features/shopping/ShoppingListDetailPage'
+import { ShoppingPage } from '@/features/shopping/ShoppingPage'
 
 const router = createBrowserRouter([
   {
@@ -25,6 +29,10 @@ const router = createBrowserRouter([
           { path: '/debts', element: <HoldingsPage key="liability" kind="liability" /> },
           { path: '/debts/:assetId', element: <AssetDetailPage /> },
           { path: '/expenses', element: <ExpensesPage /> },
+          { path: '/shopping', element: <ShoppingPage /> },
+          { path: '/shopping/:listId', element: <ShoppingListDetailPage /> },
+          { path: '/nudges', element: <NudgesPage /> },
+          { path: '/investor-profile', element: <InvestorProfilePage /> },
           { path: '/profile', element: <ProfilePage /> },
         ],
       },

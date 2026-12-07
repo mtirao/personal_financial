@@ -15,6 +15,7 @@ import { AssetIcon, ChangeBadge } from './components/AssetBits'
 import { AddValuationDialog, EditAssetDialog } from './components/AssetDialogs'
 import { useAsset, useDeleteAsset, useDeleteValuation, useValuations } from './hooks'
 import type { Asset, Valuation } from './types'
+import { useRequireInvestorProfile } from '@/features/investor-profile/gate'
 
 export function AssetDetailPage() {
   const { assetId = '' } = useParams()
@@ -57,6 +58,7 @@ function AssetDetail({ asset }: { asset: Asset }) {
   const deleteAsset = useDeleteAsset(asset.id)
   const [dialog, setDialog] = useState<'value' | 'edit' | 'delete' | null>(null)
   const close = () => setDialog(null)
+  const guard = useRequireInvestorProfile()
   const text = KIND_TEXT[asset.kind]
   const isAsset = asset.kind === 'asset'
 
@@ -75,13 +77,13 @@ function AssetDetail({ asset }: { asset: Asset }) {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" className="px-3" onClick={() => setDialog('edit')} aria-label={`Edit ${text.singular}`}>
+          <Button variant="secondary" className="px-3" onClick={() => guard(() => setDialog('edit'))} aria-label={`Edit ${text.singular}`}>
             <Pencil className="size-4" />
           </Button>
           <Button variant="secondary" className="px-3" onClick={() => setDialog('delete')} aria-label={`Delete ${text.singular}`}>
             <Trash2 className="size-4" />
           </Button>
-          <Button onClick={() => setDialog('value')}>
+          <Button onClick={() => guard(() => setDialog('value'))}>
             <Plus className="size-4" /> Update {text.valueNoun}
           </Button>
         </div>

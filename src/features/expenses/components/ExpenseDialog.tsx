@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CalendarDays, Coins, NotebookPen, Trash } from 'lucide-react'
+import { CalendarDays, Clock, Coins, NotebookPen, Trash } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 import { Alert } from '@/components/ui/Alert'
@@ -17,6 +17,11 @@ import { expenseSchema, type ExpenseFormValues } from '../schema'
 import { EXPENSE_CATEGORIES, type Expense, type ExpenseInput } from '../types'
 
 const currencyOptions = CURRENCIES.map((code) => ({ value: code, label: code }))
+
+function nowTimeHm(): string {
+  const now = new Date()
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}
 
 interface ExpenseDialogProps {
   open: boolean
@@ -47,12 +52,14 @@ export function ExpenseDialog({ open, onClose, expense, defaultDate }: ExpenseDi
 function CreateExpenseForm({ defaultDate, onDone }: { defaultDate?: string; onDone: () => void }) {
   const create = useCreateExpense()
   const baseCurrency = useBaseCurrency()
+  const isPastDefault = Boolean(defaultDate && defaultDate < todayIso())
   return (
     <ExpenseForm
       defaultValues={{
         currency: baseCurrency,
         category: 'groceries',
-        date: defaultDate && defaultDate < todayIso() ? defaultDate : todayIso(),
+        date: isPastDefault && defaultDate ? defaultDate : todayIso(),
+        spentTime: isPastDefault ? '' : nowTimeHm(),
         description: '',
       }}
       submitLabel="Add expense"
@@ -75,6 +82,7 @@ function EditExpenseForm({ expense, onDone }: { expense: Expense; onDone: () => 
         currency: expense.currency,
         category: expense.category,
         date: expense.date,
+        spentTime: expense.spentTime ?? '',
         description: expense.description ?? '',
       }}
       submitLabel="Save changes"
@@ -131,7 +139,11 @@ function ExpenseForm({
   } = useForm<ExpenseFormValues>({ resolver: zodResolver(expenseSchema), defaultValues })
 
   const submit = handleSubmit((values) =>
-    onSubmit({ ...values, description: emptyToNull(values.description) }),
+    onSubmit({
+      ...values,
+      spentTime: emptyToNull(values.spentTime),
+      description: emptyToNull(values.description),
+    }),
   )
   const error = mutation.isError ? mutation.error?.message : extraError
 
@@ -159,14 +171,23 @@ function ExpenseForm({
         />
       </div>
       <CategoryPicker field={register('category')} error={errors.category?.message} />
-      <TextField
-        label="Date"
-        type="date"
-        max={todayIso()}
-        icon={CalendarDays}
-        error={errors.date?.message}
-        {...register('date')}
-      />
+      <div className="grid grid-cols-[1fr_9rem] gap-3">
+        <TextField
+          label="Date"
+          type="date"
+          max={todayIso()}
+          icon={CalendarDays}
+          error={errors.date?.message}
+          {...register('date')}
+        />
+        <TextField
+          label="Time (optional)"
+          type="time"
+          icon={Clock}
+          error={errors.spentTime?.message}
+          {...register('spentTime')}
+        />
+      </div>
       <TextField
         label="Description (optional)"
         placeholder="e.g. Weekly groceries, Uber to work"

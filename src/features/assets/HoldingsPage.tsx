@@ -14,6 +14,7 @@ import { AssetIcon, ChangeBadge } from './components/AssetBits'
 import { CreateAssetDialog } from './components/AssetDialogs'
 import { useAssetsOfKind } from './hooks'
 import type { Asset, AssetKind } from './types'
+import { useRequireInvestorProfile } from '@/features/investor-profile/gate'
 
 /** List page for one kind: `/assets` (what you own) or `/debts` (what you owe). */
 export function HoldingsPage({ kind }: { kind: AssetKind }) {
@@ -22,9 +23,10 @@ export function HoldingsPage({ kind }: { kind: AssetKind }) {
   const baseCurrency = useBaseCurrency()
   const fx = useFxRates(baseCurrency)
   const [creating, setCreating] = useState(false)
+  const guard = useRequireInvestorProfile()
 
   const addButton = (
-    <Button onClick={() => setCreating(true)}>
+    <Button onClick={() => guard(() => setCreating(true))}>
       <Plus className="size-4" /> Add {text.singular}
     </Button>
   )

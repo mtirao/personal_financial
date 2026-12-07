@@ -1,27 +1,29 @@
 #!/usr/bin/env bash
 # Start / stop the whole local stack for Personal Financial:
 #
-#   wanaka_authentication :3001  ─┐
-#   wanaka_profiles       :3002  ─┼─> wanaka_bff :4000 ─> React app (Vite) :5173
-#   wanaka_financial      :3003  ─┘
+#   PostgreSQL :5432 ─> wanaka_personal_financial :4000 ─> React app (Vite) :5173
 #
 # Usage: scripts/dev-stack.sh <command> [service...] [--no-build] [--force]
 #
-#   start [svc...]    build (stack build / mix compile; no-ops when current), start
+#   start [svc...]    build (stack build; a no-op when current), start
 #                     in dependency order, wait until each one answers
 #   stop [svc...]     stop what this script started (reverse order)
 #   restart [svc...]  stop + start
 #   status            port, pid and health of every service
 #   logs [svc]        follow one log, or all of them
 #
-#   services: auth profiles financial bff web      (default: all)
+#   services: backend web      (default: both)
 #   --no-build        skip the build step (faster restarts)
 #   --force           stop: also kill processes on the ports that this script didn't
 #                     start (e.g. servers launched by hand); start: replace them
 #
 # Environment:
-#   WANAKA_HOME   root of the repos (default: ~/Workspace)
-#   WANAKA_AUTH=sim is passed through to wanaka_bff (simulated upstreams; see its CLAUDE.md)
+#   WANAKA_HOME   folder holding the repos (default: the parent of this repo, e.g. ~/Workspace/Wanaka/financial)
+#   WANAKA_DB     the backend's database, for the preflight check (default: wanaka_personal_financial)
+#
+# The old microservice stack (wanaka_authentication, wanaka_profiles, wanaka_financial,
+# wanaka_bff) is retired: if an earlier version of this script left any of them running,
+# start / restart / stop shut them down.
 #
 # Logs and pids live in .dev-stack/ at the project root (git-ignored).
 # Written for macOS's bash 3.2 (no associative arrays).
@@ -29,12 +31,14 @@
 set -u
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WANAKA_HOME="${WANAKA_HOME:-$HOME/Workspace}"
+WANAKA_HOME="${WANAKA_HOME:-$(dirname "$PROJECT_ROOT")}"
 STATE_DIR="$PROJECT_ROOT/.dev-stack"
 LOG_DIR="$STATE_DIR/logs"
 PID_DIR="$STATE_DIR/pids"
-ALL_SERVICES="auth profiles financial bff web"
+ALL_SERVICES="backend web"
+RETIRED_SERVICES="auth profiles financial bff"   # pid files from the old stack
 HEALTH_TIMEOUT=90
+DB_NAME="${WANAKA_DB:-wanaka_personal_financial}"   # must match the backend's application.conf
 
 if [ -t 1 ]; then
   BOLD=$'\033[1m'; DIM=$'\033[2m'; GREEN=$'\033[32m'; RED=$'\033[31m'; YELLOW=$'\033[33m'; RESET=$'\033[0m'
@@ -52,33 +56,12 @@ fail() { printf '%s✗%s %s\n' "$RED" "$RESET" "$*" >&2; }
 # svc <name> <field>: dir | port | build | run | health | label
 svc() {
   case "$1:$2" in
-    auth:label)       echo "wanaka_authentication" ;;
-    auth:dir)         echo "$WANAKA_HOME/haskell/wanaka_authentication" ;;
-    auth:port)        echo 3001 ;;
-    auth:build)       echo "stack build" ;;
-    auth:run)         echo "stack exec wanaka-authentication" ;;
-    auth:health)      echo "http://localhost:3001/api/wanaka/openapi.json" ;;
-
-    profiles:label)   echo "wanaka_profiles" ;;
-    profiles:dir)     echo "$WANAKA_HOME/haskell/wanaka_profiles" ;;
-    profiles:port)    echo 3002 ;;
-    profiles:build)   echo "stack build" ;;
-    profiles:run)     echo "stack exec profiles" ;;
-    profiles:health)  echo "http://localhost:3002/api/wanaka/openapi.json" ;;
-
-    financial:label)  echo "wanaka_financial" ;;
-    financial:dir)    echo "$WANAKA_HOME/haskell/wanaka_financial" ;;
-    financial:port)   echo 3003 ;;
-    financial:build)  echo "stack build" ;;
-    financial:run)    echo "stack exec wanaka-financial" ;;
-    financial:health) echo "http://localhost:3003/api/wanaka/openapi.json" ;;
-
-    bff:label)        echo "wanaka_bff" ;;
-    bff:dir)          echo "$WANAKA_HOME/elixir/wanaka_bff" ;;
-    bff:port)         echo 4000 ;;
-    bff:build)        echo "mix compile" ;;
-    bff:run)          echo "mix run --no-halt" ;;
-    bff:health)       echo "http://localhost:4000/health" ;;
+    backend:label)    echo "wanaka_personal_financial" ;;
+    backend:dir)      echo "$WANAKA_HOME/wanaka_personal_financial" ;;
+    backend:port)     echo 4000 ;;
+    backend:build)    echo "stack build" ;;
+    backend:run)      echo "stack exec wanaka-personal-financial-backend" ;;
+    backend:health)   echo "http://localhost:4000/api/health" ;;
 
     web:label)        echo "React app (Vite)" ;;
     web:dir)          echo "$PROJECT_ROOT" ;;
@@ -147,9 +130,9 @@ preflight() {
       problems=$((problems + 1)); continue
     fi
     case "$s" in
-      auth|profiles|financial)
+      backend)
         if [ ! -f "$dir/application.conf" ]; then
-          fail "$(svc "$s" label): $dir/application.conf is missing (database + jwt.secret)"
+          fail "$(svc "$s" label): $dir/application.conf is missing (cp application.conf.example application.conf)"
           problems=$((problems + 1))
         fi ;;
       web)
@@ -160,11 +143,14 @@ preflight() {
         fi ;;
     esac
   done
-  if [ "$(echo " $* " | grep -c ' financial ')" -gt 0 ] && pg_isready -q -h localhost 2>/dev/null; then
-    if ! psql -h localhost -d postgres -Atc "select 1 from pg_database where datname = 'wanaka_financial'" 2>/dev/null | grep -q 1; then
-      fail "database wanaka_financial does not exist. Create it with:"
-      fail "  createdb wanaka_financial && psql -d wanaka_financial -f $(svc financial dir)/db/schema.sql"
+  if [ "$(echo " $* " | grep -c ' backend ')" -gt 0 ] && pg_isready -q -h localhost 2>/dev/null; then
+    if ! psql -h localhost -d postgres -Atc "select 1 from pg_database where datname = '$DB_NAME'" 2>/dev/null | grep -q 1; then
+      fail "database $DB_NAME does not exist. Create it with:"
+      fail "  createdb $DB_NAME && psql -d $DB_NAME -f $(svc backend dir)/db/schema.sql"
+      fail "  then optionally import the old services' data: $(svc backend dir)/scripts/migrate_from_microservices.sh"
       problems=$((problems + 1))
+    elif [ "$(psql -h localhost -d "$DB_NAME" -Atc 'select count(*) from users' 2>/dev/null)" = "0" ]; then
+      warn "no users in $DB_NAME yet — create one: (cd $(svc backend dir) && stack exec wanaka-personal-financial-backend -- user add <username>)"
     fi
   fi
   return $problems
@@ -254,6 +240,18 @@ stop_one() {
   fi
 }
 
+# Stop services of the old stack that an earlier version of this script started.
+stop_retired() {
+  local s pid
+  for s in $RETIRED_SERVICES; do
+    if pid="$(managed_pid "$s")"; then
+      kill_group "$pid"
+      ok "stopped $s from the retired microservice stack (pid $pid)"
+    fi
+    rm -f "$(pid_file "$s")"
+  done
+}
+
 status_all() {
   printf '%s%-24s %-6s %-8s %-10s %s%s\n' "$BOLD" "SERVICE" "PORT" "PID" "MANAGED" "HEALTH" "$RESET"
   local s pid managed health
@@ -275,7 +273,7 @@ logs() {
   fi
 }
 
-usage() { sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # -------------------------------------------------------------------- main
 
@@ -304,15 +302,18 @@ mkdir -p "$LOG_DIR" "$PID_DIR"
 
 case "$COMMAND" in
   start)
+    stop_retired
     preflight $(selected) || { fail "fix the problems above and try again"; exit 1; }
     for s in $(selected); do start_one "$s" || exit 1; done
     done_message
     ;;
   stop)
     for s in $(reverse $(selected)); do stop_one "$s"; done
+    stop_retired
     ;;
   restart)
     for s in $(reverse $(selected)); do stop_one "$s"; done
+    stop_retired
     preflight $(selected) || { fail "fix the problems above and try again"; exit 1; }
     for s in $(selected); do start_one "$s" || exit 1; done
     done_message

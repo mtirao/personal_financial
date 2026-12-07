@@ -1,8 +1,8 @@
 import axios, { AxiosError, type AxiosResponse } from 'axios'
 
 /**
- * Shared HTTP client for talking to the BFF.
- * Auth is cookie-based (httpOnly session cookie set by the BFF), so we only
+ * Shared HTTP client for talking to the backend (wanaka_personal_financial).
+ * Auth is cookie-based (httpOnly session cookie set at sign-in), so we only
  * need `withCredentials` — the frontend never stores tokens.
  */
 export const http = axios.create({
@@ -13,22 +13,26 @@ export const http = axios.create({
 
 export class ApiError extends Error {
   readonly status: number | undefined
+  /** The backend's `errorCode` (e.g. `INVESTOR_PROFILE_REQUIRED`), when it sent one. */
+  readonly code: string | undefined
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
 }
 
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
   if (error instanceof AxiosError) {
-    // BFF errors use { message }; errors passed through from wanaka services use
-    // { errorMessage, errorDetails } — 422 VALIDATION_FAILED lists a message per field.
+    // Backend errors are { errorCode, errorMessage, errorDetails } — 422 VALIDATION_FAILED lists
+    // a message per field. `message` is still read for other servers (e.g. a proxy).
     const data = error.response?.data as
       | {
           message?: string
+          errorCode?: string
           errorMessage?: string
           errorDetails?: { fields?: Record<string, string> } | null
         }
@@ -40,7 +44,11 @@ export function toApiError(error: unknown): ApiError {
           .join('; ')
       : ''
     const message = data?.message ?? data?.errorMessage ?? error.message
-    return new ApiError(fieldText ? `${message} ${fieldText}` : message, error.response?.status)
+    return new ApiError(
+      fieldText ? `${message} ${fieldText}` : message,
+      error.response?.status,
+      data?.errorCode,
+    )
   }
   return new ApiError(error instanceof Error ? error.message : 'Unexpected error')
 }
