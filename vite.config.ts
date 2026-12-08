@@ -15,11 +15,12 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      // Requests to /api are forwarded to the BFF so the session cookie
+      // Requests to /api are forwarded to the backend so the session cookie
       // stays same-origin during development.
       proxy: {
         '/api': {
-          target: env.BFF_URL || 'http://localhost:8080',
+          // BACKEND_URL; BFF_URL is still read so older .env.local files keep working
+          target: env.BACKEND_URL || env.BFF_URL || 'http://localhost:4000', // wanaka_personal_financial
           changeOrigin: true,
         },
       },

@@ -7,7 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "stack:start": "scripts/dev-stack.sh start",
+    "stack:stop": "scripts/dev-stack.sh stop",
+    "stack:restart": "scripts/dev-stack.sh restart",
+    "stack:status": "scripts/dev-stack.sh status",
+    "deploy:gcp": "scripts/deploy-gcp.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
